@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://api.anthropic.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Couch Picks">
+<meta name="format-detection" content="telephone=no">
+<title>Couch Picks</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&display=swap">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home">Couch<span>Picks</span></a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#taste" data-v="taste">Our taste</a>
+    <a href="#list" data-v="list">Our list</a>
+  </nav>
+  <div class="who" id="who" aria-label="Who's watching"></div>
+</header>
+<div id="note"></div>
+<main id="main"></main>
+<div class="scrim" id="sheet-root" hidden></div>
+<div class="scrim" id="settings-root" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript>Couch Picks needs JavaScript turned on.</noscript>
+<script src="config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/store.js"></script>
+<script src="js/claude.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
