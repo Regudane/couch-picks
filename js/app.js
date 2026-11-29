@@ -125,7 +125,7 @@ function ago(ts){if(!ts)return"";const m=Math.round((Date.now()-ts)/60000);if(m<
 
 /* ---------- state ---------- */
 const S={
-  local:false, ready:false, gate:false, authErr:"", hasKey:false, keyBad:false, settings:null, gone:new Map(), sync:{},
+  local:false, ready:false, gate:false, authErr:"", hasKey:false, keySource:"", keyBad:false, settings:null, gone:new Map(), sync:{},
   sample:null, sampleOff:false, sampleNote:"",
   profiles:new Map(), titles:new Map(), art:new Map(), recs:null, seen:[],
   watching:new Set(load("cp.watching",[])),
@@ -544,7 +544,8 @@ async function toggleWho(it,pid){
 
 function sampleUsable(){return S.hasKey&&!S.sampleOff;}
 async function getSample(){return S.hasKey?CPClaude.sample:null;}
-function sampleMsg(code){
+function sampleMsg(e){
+  const code=e&&e.code;
   if(code==="no_key")return"Add your Claude API key in Settings first.";
   if(code==="bad_key")return"Anthropic didn't take your Claude API key. Paste it again in Settings.";
   if(code==="no_credit")return"Your API credit has run out. Top it up in the Claude Console.";
@@ -552,12 +553,14 @@ function sampleMsg(code){
   if(code==="offline")return"No connection to Claude just now.";
   if(code==="invalid_json")return"The answer came back garbled. Try again.";
   if(code==="empty_completion")return"Claude gave no answer. Try again.";
+  if(e&&e.message)return e.message;
   return"Something went wrong. Try again.";
 }
 function sampleFail(e,quiet){
   const code=e&&e.code;if(code==="cancelled")return;
   if(code==="bad_key"){S.keyBad=true;S.sampleNote="Anthropic didn't take your Claude API key. Paste it again in Settings.";}
-  if(!quiet)toast(sampleMsg(code));
+  if(code==="workspace"||code==="forbidden"||code==="upstream_error")S.sampleNote=sampleMsg(e);
+  if(!quiet)toast(sampleMsg(e));
   schedule();
 }
 
@@ -623,7 +626,7 @@ async function generate(){
     const titles=[...new Set([...(g.hero?[g.hero.t]:[]),...g.items.map(i=>i.t),...S.seen])].slice(0,200);
     S.seen=titles;put("recs/seen",{titles});
   }else{S.gen=null;render();}
-  if(err)sampleFail(err,false);
+  if(err)sampleFail(err,false);else if(S.sampleNote){S.sampleNote="";schedule();}
 }
 
 async function moreLike(item){
@@ -650,7 +653,7 @@ async function moreLike(item){
     put("recs/latest",doc);
     const titles=[...new Set([...m.items.map(i=>i.t),...S.seen])].slice(0,200);S.seen=titles;put("recs/seen",{titles});
   }else{S.more=null;render();}
-  if(err)sampleFail(err,false);
+  if(err)sampleFail(err,false);else if(S.sampleNote){S.sampleNote="";schedule();}
 }
 
 async function lookup(raw,kind){
@@ -749,6 +752,7 @@ document.addEventListener("click",e=>{
     case"key-change":S.settings.editKey=true;S.form.key="";render();break;
     case"key-cancel":S.settings.editKey=false;S.settings.err="";render();break;
     case"key-remove":removeKey();break;
+    case"key-test":testKey();break;
     case"pic-rm":if(it)del("art/"+artId(it.t)).then(ok=>{if(ok)toast("Picture removed");});break;
     case"s-list":if(it)toggleList(it);break;
     case"s-rate":if(it){const src=S.sheet.src;rateItem(it,v).then(()=>{if(src!=="own")closeSheet();});}break;
@@ -805,9 +809,13 @@ function syncLine(){
 }
 function settingsHTML(){
   const u=CPAuth.user(),signed=CPAuth.signedIn(),st=S.settings;
+  const where=S.keySource==="file"?"Using the key from your marking scripts' config.json in OneDrive, the same one Atlas on the laptop uses."
+    :S.keySource==="pasted"?"Using the key you pasted on this phone."+(CPAuth.signedIn()?" Remove it to use the one in your marking scripts' config.json instead.":""):"";
+  const test=st.test?'<p class="'+(st.test.ok?"set-ok":"set-err")+'">'+esc(st.test.ok?"Checked just now: Claude answered, so new picks will work.":st.test.why)+'</p>':"";
   const keyBlock=S.hasKey&&!st.editKey
-    ?'<p class="set-line">Your key is saved on this phone'+(S.keyBad?", but Anthropic didn't take it last time":"")+'.</p><div class="actions"><button class="btn" data-act="key-change">Change key</button><button class="btn ghost" data-act="key-remove">Remove</button></div>'
-    :'<p class="s-note">New picks, title look-ups and pasted lists use Claude through your own API key, the same one Atlas uses. It stays on this phone and only goes to Anthropic.</p>'+
+    ?'<p class="set-line">'+esc(where)+(S.keyBad?" Anthropic didn't take it last time.":"")+'</p>'+test+
+     '<div class="actions"><button class="btn" data-act="key-test"'+(st.busy?" disabled":"")+'>'+(st.busy?"Checking…":"Check it works")+'</button><button class="btn ghost" data-act="key-change">'+(S.keySource==="pasted"?"Change key":"Use a different key")+'</button>'+(S.keySource==="pasted"?'<button class="btn ghost" data-act="key-remove">Remove</button>':"")+'</div>'
+    :'<p class="s-note">New picks, title look-ups and pasted lists use Claude through your own API key. Signed in, the app reads it from your marking scripts\' config.json in OneDrive, like Atlas does. Or paste one here: it stays on this phone and only goes to Anthropic.</p>'+
      '<form class="key-form" data-form="key"><label for="key-input" class="sr">Claude API key</label><input id="key-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="'+esc(S.form.key)+'"'+(st.busy?" disabled":"")+'>'+
      '<div class="actions"><button class="btn primary" type="submit"'+(st.busy?" disabled":"")+'>'+(st.busy?"Checking…":"Save key")+'</button>'+(S.hasKey?'<button class="btn ghost" type="button" data-act="key-cancel">Cancel</button>':"")+'</div></form>'+
      (st.err?'<p class="set-err">'+esc(st.err)+'</p>':"");
@@ -824,7 +832,7 @@ function renderSettings(){
   root.hidden=false;document.body.classList.add("locked");
   root.innerHTML=settingsHTML();
 }
-function openSettings(){S.settings={editKey:false,busy:false,err:""};S.form.key="";render();const x=$("#set-x");if(x)x.focus({preventScroll:true});}
+function openSettings(){S.settings={editKey:false,busy:false,err:"",test:null};S.form.key="";render();const x=$("#set-x");if(x)x.focus({preventScroll:true});}
 function closeSettings(){S.settings=null;render();}
 async function saveKey(){
   const k=S.form.key.trim();if(!k||!S.settings||S.settings.busy)return;
@@ -835,10 +843,33 @@ async function saveKey(){
   S.settings.busy=false;
   if(!res.ok){S.settings.err=res.why;render();return;}
   await CPClaude.setKey(k);
-  S.hasKey=true;S.keyBad=false;S.sampleNote="";S.form.key="";S.settings.editKey=false;
+  S.hasKey=true;S.keySource="pasted";S.keyBad=false;S.sampleNote="";S.form.key="";S.settings.editKey=false;S.settings.test={ok:true};
   toast("Key saved. New picks are ready when you are.");render();
 }
-async function removeKey(){await CPClaude.setKey(null);S.hasKey=false;S.keyBad=false;S.settings.editKey=false;toast("Key removed from this phone");render();}
+async function refreshKey(){
+  const info=await CPClaude.keyInfo().catch(()=>({key:"",source:""}));
+  S.hasKey=!!info.key;S.keySource=info.source;
+}
+async function removeKey(){
+  await CPClaude.setKey(null);S.keyBad=false;S.settings.editKey=false;S.settings.test=null;
+  await CPClaude.refreshFileKey().catch(()=>{});await refreshKey();
+  toast(S.keySource==="file"?"Pasted key removed. Using the one in your marking scripts' config.json.":"Key removed from this phone");render();
+}
+async function testKey(){
+  if(!S.settings||S.settings.busy)return;
+  S.settings.busy=true;S.settings.test=null;render();
+  const k=await CPClaude.getKey();
+  const res=await CPClaude.checkKey(k);
+  if(!S.settings)return;
+  S.settings.busy=false;S.settings.test=res;
+  if(res.ok){S.keyBad=false;S.sampleNote="";}
+  render();
+}
+async function loadFileKey(){
+  await CPClaude.refreshFileKey().catch(()=>{});
+  const had=S.hasKey;await refreshKey();
+  if(had!==S.hasKey||S.settings)render();
+}
 function signIn(){
   CPAuth.signIn().catch(e=>{S.authErr=e&&e.code==="not_configured"?"Sign-in isn't set up in this copy of the app.":"Couldn't start the sign-in. Try again.";S.gate=!CPAuth.signedIn()&&!S.local;render();});
 }
@@ -855,11 +886,11 @@ async function boot(){
   CPStore.attach(S,schedule);
   render();
   await CPStore.loadLocal().catch(()=>false);
-  try{S.hasKey=!!(await CPClaude.getKey());}catch(e){S.hasKey=false;}
+  await refreshKey();
   let fin=null;
   try{fin=await CPAuth.finish();}catch(e){fin={error:(e&&e.message)||"The sign-in didn't finish. Try again."};}
   if(fin&&fin.error)S.authErr=fin.error;
-  if(CPAuth.signedIn()){S.local=false;S.gate=false;store("cp.localOnly",false);CPStore.start();}
+  if(CPAuth.signedIn()){S.local=false;S.gate=false;store("cp.localOnly",false);CPStore.start();loadFileKey();}
   else if(load("cp.localOnly",false)){S.local=true;S.gate=false;}
   else S.gate=true;
   S.ready=true;render();
