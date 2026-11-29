@@ -10,9 +10,13 @@ It is a home-screen web app: open its address in Safari on the iPhone, then Shar
   secret). The app's address has to be listed there as a single-page-app redirect address.
 - **Sync.** Every change is saved on the phone first, then sent to OneDrive. Each person, title and picture
   carries the time it last changed, so the newer copy wins; removals are remembered in `gone`.
-- **New picks** come from Claude over the API, with the person's own Claude API key, pasted once in Settings and
-  kept only on the phone (IndexedDB). Calls go straight from the phone to Anthropic (its browser access header),
-  with no server in between.
+- **New picks** come from Claude over the API with Charlie's own key. Like Atlas on the laptop, the app reads it (read only)
+  from the marking scripts' config.json in OneDrive (`claude.keyFile` in config.js) once signed in, unless a key is pasted in
+  Settings (kept only on the phone, in IndexedDB). His key isn't tied to one workspace, so every request names his Default
+  workspace (`claude.workspace`) in the `anthropic-workspace-id` header; without it Anthropic answers 400. If that workspace
+  is ever wrong, the app tries without one, then looks the workspaces up, and remembers what worked. Calls go straight from
+  the phone to Anthropic (its browser access header), with no server in between. Settings, Check it works, sends one tiny
+  request to prove the key, workspace and credit before you need them.
 - **Pictures** are ones you add yourself (a screenshot or photo), shrunk to poster size. The app never fetches
   pictures from other websites.
 - **Locked down.** The Content Security Policy only allows this site's own scripts, and network calls only to

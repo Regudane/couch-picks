@@ -3,7 +3,7 @@
   Anything from Microsoft (sign-in, OneDrive), Anthropic (new picks) or Google Fonts always goes to the network
   and is never stored here. Change VERSION with every release so phones pick up the new files.
 */
-const VERSION = "couch-picks-1.0.0";
+const VERSION = "couch-picks-1.0.1";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "config.js", "css/app.css", "js/auth.js", "js/graph.js", "js/store.js", "js/claude.js", "js/app.js",
   "fonts/big-shoulders-display-latin-600-normal.woff2", "fonts/big-shoulders-display-latin-700-normal.woff2", "fonts/big-shoulders-display-latin-800-normal.woff2", "fonts/big-shoulders-display-latin-900-normal.woff2",
   "fonts/figtree-latin-400-normal.woff2", "fonts/figtree-latin-500-normal.woff2", "fonts/figtree-latin-600-normal.woff2", "fonts/figtree-latin-700-normal.woff2", "fonts/figtree-latin-800-normal.woff2",
