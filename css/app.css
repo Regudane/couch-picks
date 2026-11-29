@@ -263,6 +263,7 @@ input[type="password"]:focus{border-color:var(--accent);outline:none;box-shadow:
 .set-sec .flabel{margin:0}
 .set-line{margin:0}
 .set-err{color:var(--bad);margin:8px 0 0;font-size:14px}
+.set-ok{color:var(--good);margin:8px 0 0;font-size:14px}
 .key-form{display:grid;gap:10px}
 .set-ver{margin-top:18px}
 @media (max-width:600px){.sheet.set-sheet{padding:20px 16px calc(22px + env(safe-area-inset-bottom))}}
