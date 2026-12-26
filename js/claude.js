@@ -139,6 +139,8 @@
     const key = await getKey();
     if (!key) throw { code: "no_key", message: "No Claude API key yet." };
     const body = { model: MODELS[opts.modelTier] || MODELS.default, max_tokens: opts.maxTokens || 8000, stream: true, messages: [{ role: "user", content: String(prompt) }] };
+    // Say how hard to think, so a newer Sonnet, whose own default is lower, keeps thinking as much as Sonnet 5.5 does.
+    if (body.model === MODELS.default) body.output_config = { effort: "high" };
     const r = await postMessages(key, body, opts.signal);
     if (!r.ok) throw await failure(r);
     const reader = r.body.getReader(), dec = new TextDecoder();
